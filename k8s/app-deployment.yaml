@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: userfarm-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: userfarm
+  template:
+    metadata:
+      labels:
+        app: userfarm
+    spec:
+      containers:
+        - name: userfarm
+          image: userfarm:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DATABASE_URL
+              value: "postgresql+asyncpg://postgres:postgres@postgres:5432/user-farm"
+            - name: JWT_SECRET_KEY
+              value: "very-secret-key"
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          startupProbe:
+            httpGet:
+              path: /health/startup
+              port: 8000
+            failureThreshold: 30
+            periodSeconds: 5
